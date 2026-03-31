@@ -2,43 +2,44 @@ package com.alphareviewer.test;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.Statement;
 import java.io.FileInputStream;
-import java.util.ArrayList;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
- * Service with multiple vulnerabilities for testing AlphaReviewer.
+ * Service with fixed issues for testing AlphaReviewer resolution tracking.
  */
 public class VulnerableService {
 
-    // Critical: Hardcoded credentials
-    private static final String API_KEY = "sk-abcdef1234567890";
+    private static final Logger LOGGER = Logger.getLogger(VulnerableService.class.getName());
 
     public void processData(String userInput) {
-        try {
-            // Critical: SQL Injection
-            Connection conn = DriverManager.getConnection("jdbc:h2:mem:test", "sa", "");
-            Statement stmt = conn.createStatement();
-            String sql = "SELECT * FROM users WHERE name = '" + userInput + "'";
-            ResultSet rs = stmt.executeQuery(sql);
+        // Fix: Use try-with-resources for automatic resource closing
+        try (Connection conn = DriverManager.getConnection("jdbc:h2:mem:test", "sa", "");
+             PreparedStatement pstmt = conn.prepareStatement("SELECT * FROM users WHERE name = ?");
+             FileInputStream fis = new FileInputStream("config.txt")) {
 
-            // High: Resource Leak (FileInputStream not closed)
-            FileInputStream fis = new FileInputStream("config.txt");
+            // Fix: Use PreparedStatement to prevent SQL Injection
+            pstmt.setString(1, userInput);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                // Process ResultSet
+            }
+
+            // Fix: Proper resource handling for FileInputStream
             int data = fis.read();
 
-            // Medium: Inefficient use of Boolean.valueOf
-            Boolean status = new Boolean(true);
+            // Fix: Efficient use of Boolean and proper variable naming
+            boolean status = true;
 
-            // Low: Unused variable
-            int dummy = 0;
-
-            // Low: Poor naming convention
-            String MY_Variable = "BadName";
+            // Fix: Improved logging instead of e.printStackTrace()
+            if (LOGGER.isLoggable(Level.INFO)) {
+                LOGGER.info("Data processed successfully: " + status);
+            }
 
         } catch (Exception e) {
-            // Medium: Swallowing exceptions
-            e.printStackTrace();
+            LOGGER.log(Level.SEVERE, "Error processing data", e);
         }
     }
 }
